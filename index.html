@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación Interactiva - I.E. Santísima Niña María</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        skyCustom: {
+                            50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7',
+                            700: '#0369a1', 800: '#075985', 900: '#0c4a6e', 950: '#082f49',
+                        },
+                        emeraldCustom: {
+                            50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669',
+                            700: '#047857', 800: '#065f46', 900: '#064e3b', 950: '#022c22',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Tone.js para efectos de sonido -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .matching-item { cursor: pointer; transition: all 0.2s ease; }
+        .matching-item.selected { border-color: #059669 !important; background-color: #d1fae5 !important; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35); }
+        .matching-item.matched { opacity: 0.6; pointer-events: none; background-color: #f3f4f6 !important; border-color: #10b981 !important; }
+
+        .order-item { transition: transform 0.2s; }
+        .order-item:hover { transform: scale(1.01); }
+
+        #custom-notification { transition: opacity 0.3s ease, transform 0.3s ease; transform: translateY(-20px); opacity: 0; pointer-events: none; }
+        #custom-notification.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-sky-950 via-blue-900 to-emerald-950 min-h-screen text-gray-800 flex items-center justify-center p-3 md:p-6">
+
+    <!-- Notificación Flotante -->
+    <div id="custom-notification" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 bg-sky-700 text-white px-6 py-3 rounded-2xl shadow-2xl font-bold flex items-center gap-3 border-2 border-emerald-300">
+        <span id="notification-msg">Aviso</span>
+        <button onclick="hideNotification()" class="ml-4 text-white">✕</button>
+    </div>
+
+    <!-- Contenedor Principal -->
+    <div class="max-w-4xl w-full bg-sky-50/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-emerald-500/30 overflow-hidden fade-in my-4">
+        
+        <header class="bg-gradient-to-r from-blue-900 via-sky-700 to-emerald-700 text-white p-6 text-center shadow-lg">
+            <div class="inline-block bg-emerald-500 text-white text-xs px-3 py-1 rounded-full font-bold uppercase tracking-wider mb-2 shadow-sm">
+                I.E. Santísima Niña María
+            </div>
+            <h1 class="text-2xl md:text-3xl font-black tracking-tight drop-shadow">EVALUACIÓN DE CIENCIA Y TECNOLOGÍA</h1>
+            <p class="text-sky-100 font-semibold text-base md:text-lg mt-1">Tema: Equilibrio Ecológico</p>
+        </header>
+
+        <!-- PANTALLA DE REGISTRO -->
+        <div id="screen-register" class="p-6 md:p-10">
+            <div class="max-w-lg mx-auto bg-white p-6 md:p-8 rounded-2xl shadow-md border border-sky-200">
+                <h2 class="text-2xl font-black text-center mb-1 text-blue-950">¡Bienvenidas, queridas estudiantes!</h2>
+                <p class="text-center text-sm text-sky-700 mb-6">Selecciona tu grado y sección para comenzar tu evaluación.</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-xs font-bold text-blue-900 mb-2">GRADO</label>
+                        <select id="sel-grado" onchange="resetListaAlumnas()" class="w-full p-3 border-2 border-sky-200 rounded-xl font-semibold outline-none bg-sky-50/60 focus:border-emerald-500">
+                            <option value="">Elegir grado</option>
+                            <option value="1">1.º año</option>
+                            <option value="2">2.º año</option>
+                            <option value="3">3.º año</option>
+                            <option value="4">4.º año</option>
+                            <option value="5">5.º año</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-blue-900 mb-2">SECCIÓN</label>
+                        <select id="sel-seccion" onchange="resetListaAlumnas()" class="w-full p-3 border-2 border-sky-200 rounded-xl font-semibold outline-none bg-sky-50/60 focus:border-emerald-500">
+                            <option value="">Elegir sección</option>
+                            <option value="A">Sección A</option>
+                            <option value="B">Sección B</option>
+                            <option value="C">Sección C</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="cargarEstudiantes()" class="w-full bg-sky-700 hover:bg-sky-800 text-white font-extrabold py-3 px-4 rounded-xl shadow-md mb-4 transition">
+                    🔍 Buscar Mi Nombre
+                </button>
+                <div id="container-nombre" class="hidden fade-in">
+                    <label class="block text-xs font-bold text-blue-900 mb-2">SELECCIONA TU NOMBRE DE LA LISTA</label>
+                    <select id="sel-nombre" class="w-full p-3 border-2 border-sky-300 rounded-xl font-semibold mb-6 bg-white focus:border-emerald-500"></select>
+                    <button onclick="iniciarEvaluacion()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 px-4 rounded-xl shadow-lg text-lg transition">
+                        🚀 ¡Estoy lista, iniciar evaluación!
+                    </button>
+                </div>
+                <div id="loading-msg" class="hidden text-center text-sky-800 font-bold mt-4 animate-pulse">⌛ Buscando lista de alumnas...</div>
+            </div>
+            <div class="mt-8 pt-4 border-t border-sky-200 text-center text-sm font-medium text-blue-950">
+                Elaborado por: <span class="font-bold text-emerald-800">Edilberta Tapia Lucero</span>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE EXAMEN -->
+        <div id="screen-game" class="hidden p-6 md:p-8 fade-in">
+            <div class="flex justify-between items-center mb-6 bg-sky-100/90 p-4 rounded-2xl border border-sky-300">
+                <div>
+                    <span class="text-xs font-bold text-sky-700 uppercase block">Alumna</span>
+                    <span id="user-display-name" class="font-black text-blue-950 block text-lg">Estudiante</span>
+                </div>
+                <div class="w-1/2 bg-sky-200 rounded-full h-4 overflow-hidden hidden md:block">
+                    <div id="progress-bar" class="bg-gradient-to-r from-sky-500 to-emerald-500 h-full w-0 transition-all duration-300"></div>
+                </div>
+                <div class="font-extrabold text-blue-950 text-sm bg-white px-3 py-1.5 rounded-xl border border-sky-300">
+                    Pregunta <span id="current-q-num">1</span> / <span id="total-q-num">0</span>
+                </div>
+            </div>
+
+            <!-- Aquí van las preguntas dinámicas -->
+            <div id="question-card" class="bg-white p-6 md:p-8 rounded-2xl shadow-md border border-sky-200 mb-6"></div>
+
+            <div class="flex justify-between items-center gap-4">
+                <button id="btn-prev" onclick="navegarPregunta(-1)" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 px-6 rounded-xl disabled:opacity-30 transition">← Anterior</button>
+                <button id="btn-next" onclick="navegarPregunta(1)" class="bg-sky-600 hover:bg-sky-700 text-white font-extrabold py-3 px-8 rounded-xl shadow-md transition">Siguiente →</button>
+                <button id="btn-finish" onclick="confirmarFinalizacion()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 px-8 rounded-xl shadow-lg transition">✅ Finalizar Evaluación</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE RESULTADOS (Mantiene el diseño original y muestra la escala exacta AD, A, B, C) -->
+        <div id="screen-results" class="hidden p-6 md:p-10 text-center fade-in">
+            <div class="inline-block bg-emerald-100 text-emerald-900 text-xs font-bold px-4 py-1 rounded-full mb-2">
+                ¡Felicitaciones por completar tu evaluación!
+            </div>
+            <h2 class="text-3xl font-black mb-2 text-blue-950">Reporte Final</h2>
+            <p id="result-student-info" class="text-sm font-bold text-sky-800 mb-6"></p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div class="bg-white border-2 border-sky-300 rounded-3xl p-6 shadow-md flex flex-col items-center justify-center">
+                    <p class="text-xs font-bold uppercase mb-1 text-gray-500">Logro Alcanzado</p>
+                    <div id="result-letter" class="text-7xl font-black text-emerald-600 my-1">--</div>
+                    <p id="result-level-desc" class="text-sm font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 mt-1">--</p>
+                    <!-- Nota en número visible y destacada -->
+                    <p id="result-points" class="text-2xl font-extrabold text-blue-950 mt-3">Nota: 0 / 20</p>
+                </div>
+                <div class="bg-white border-2 border-sky-300 rounded-3xl p-6 shadow-md text-left flex flex-col justify-center">
+                    <div class="text-emerald-700 font-bold mb-3 text-lg">✔ Correctas: <span id="stat-correct">0</span></div>
+                    <div class="text-rose-700 font-bold mb-3 text-lg">❌ Incorrectas: <span id="stat-incorrect">0</span></div>
+                    <div class="text-slate-700 font-bold text-lg">⚪ En Blanco: <span id="stat-blank">0</span></div>
+                </div>
+            </div>
+
+            <!-- Tabla resumen de escala de calificación -->
+            <div class="bg-white/90 border border-sky-200 rounded-2xl p-4 mb-6 text-xs text-left">
+                <p class="font-extrabold text-blue-950 uppercase mb-2 text-center">Escala de Calificación Institucional</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-semibold">
+                    <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                        <span class="font-black text-base block">AD (18 – 20)</span>
+                        Logro destacado
+                    </div>
+                    <div class="p-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900">
+                        <span class="font-black text-base block">A (15 – 17)</span>
+                        Logro esperado / Satisfactorio
+                    </div>
+                    <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                        <span class="font-black text-base block">B (11 – 14)</span>
+                        En proceso
+                    </div>
+                    <div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">
+                        <span class="font-black text-base block">C (00 – 10)</span>
+                        En inicio / Reprobado
+                    </div>
+                </div>
+            </div>
+
+            <div id="sync-status" class="mb-6 p-4 rounded-xl text-sm font-bold bg-sky-100 border border-sky-300 text-blue-950">⌛ Registrando tus resultados...</div>
+            <button onclick="location.reload()" class="bg-sky-800 text-white font-bold py-3 px-8 rounded-xl hover:bg-sky-900 transition">Volver al Inicio</button>
+        </div>
+
+    </div>
+
+    <script>
+        // ENLACE APPS SCRIPT ACTUALIZADO
+        const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbxNbywmQjrokEZS2NWjmCflET6WQJtypw18elZFOBzG8SrVjD4C6WbCZ_W70Hs0slkj/exec";
+
+        let userIP = "No detectada";
+        fetch('https://api.ipify.org?format=json').then(res => res.json()).then(data => { userIP = data.ip; }).catch(()=>{});
+
+        // ALGORITMO FISHER-YATES PARA ALEATORIEDAD REAL (EVITA PLAGIO)
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // NOTIFICACIONES
+        function showNotification(msg) {
+            document.getElementById('notification-msg').textContent = msg;
+            document.getElementById('custom-notification').classList.add('show');
+            setTimeout(() => document.getElementById('custom-notification').classList.remove('show'), 3200);
+        }
+        function hideNotification() { document.getElementById('custom-notification').classList.remove('show'); }
+
+        function resetListaAlumnas() {
+            document.getElementById('container-nombre').classList.add('hidden');
+            document.getElementById('sel-nombre').innerHTML = '';
+        }
+
+        // SISTEMA DE AUDIO INTELIGENTE (Ignora puntuación)
+        function playAudio(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const cleanText = text.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()¿?¡!"']/g, " ").replace(/\s{2,}/g, " ").trim();
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'es-ES';
+                utterance.rate = 1.05;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function stopAudio() {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        // BANCO DE PREGUNTAS EXTRAÍDO ÍNTEGRAMENTE DEL PDF (14 PREGUNTAS / 20 PUNTOS TOTALES)
+        const originalQuestions = [
+            {
+                id: 1,
+                type: 'mc',
+                points: 2,
+                q: "En las Lomas de Tacna, la lagartija endémica Liolaemus tacnensis y diversas aves costeras comparten el mismo espacio físico árido, pero tienen distintos horarios y alimentación. Si una especie invasora con idénticos requerimientos alimenticios y horarios de caza que Liolaemus tacnensis ingresa a estas lomas, ¿qué fenómeno ecológico ocurrirá prioritariamente?",
+                options: [
+                    "Ambas especies fusionarán su biotopo sin alterar la biocenosis.",
+                    "Se producirá exclusión competitiva porque comparten el mismo nicho ecológico dentro del mismo hábitat.",
+                    "Aumentará automáticamente la resiliencia de los productores primarios.",
+                    "Se modificará el hábitat abiótico, pero los nichos permanecerán idénticos."
+                ],
+                answer: 1
+            },
+            {
+                id: 2,
+                type: 'match',
+                points: 2,
+                q: "Aplicando la Regla del 10% del flujo de energía a partir de 50 000 kcal fijadas por los productores en las lomas, relaciona cada nivel trófico con su energía disponible y disipada:",
+                pairs: [
+                    { left: "Productores (Autótrofos)", right: "50 000 kcal disponibles" },
+                    { left: "Consumidor Primario (Herbívoro)", right: "5 000 kcal disponibles (45 000 kcal disipadas)" },
+                    { left: "Consumidor Secundario (Carnívoro)", right: "500 kcal disponibles (4 500 kcal disipadas)" },
+                    { left: "Consumidor Terciario (Superdepredador)", right: "50 kcal disponibles (450 kcal disipadas)" }
+                ]
+            },
+            {
+                id: 3,
+                type: 'mc',
+                points: 1,
+                q: "Con base en el flujo unidireccional de energía y la Regla del 10%, ¿por qué es biológicamente insostenible que exista un consumidor de sexto orden en este ecosistema?",
+                options: [
+                    "Porque al perderse el 90% de energía como calor en cada transferencia, al sexto nivel llegaría una fracción mínima (0,05 kcal) insuficiente para sostener el metabolismo de una población.",
+                    "Porque los productores primarios reciclan toda la energía térmica antes de que llegue al cuarto nivel trófico.",
+                    "Porque los descomponedores bloquean el paso de materia orgánica a partir del quinto nivel consumidor.",
+                    "Porque el flujo de energía es cíclico y retorna directamente de los herbívoros hacia el Sol."
+                ],
+                answer: 0
+            },
+            {
+                id: 4,
+                type: 'match',
+                points: 3,
+                q: "Auditoría científica: Relaciona cada fragmento erróneo sobre redes tróficas y ciclos biogeoquímicos con su corrección científica precisa:",
+                pairs: [
+                    { left: "Error 1: Bacterias y hongos reciclan la energía térmica para la fotosíntesis.", right: "Los descomponedores no reciclan energía (es unidireccional), reciclan materia y nutrientes inorgánicos." },
+                    { left: "Error 2: Si se extingue una especie clave, el ecosistema nunca sufre alteraciones.", right: "La pérdida de una especie clave tiene un impacto desproporcionado y puede provocar el colapso de la red trófica." },
+                    { left: "Error 3: Las plantas absorben directamente el gas nitrógeno (N2) atmosférico.", right: "Las plantas requieren bacterias fijadoras en el suelo que transformen el N2 en amoniaco o nitratos." }
+                ]
+            },
+            {
+                id: 5,
+                type: 'order',
+                points: 2,
+                q: "Ordena secuencialmente los 4 eslabones de la Cascada del Desequilibrio Hídrico en Tacna (Cuenca del Caplina / La Yarada-Los Palos), desde la causa raíz hasta su consecuencia ecológica:",
+                correctOrder: [
+                    "1. Causa raíz antrópica (Comité 4): Sobreexplotación de pozos subterráneos para agricultura intensiva.",
+                    "2. Agravante geográfico (Comité 3): Baja disponibilidad hídrica natural en la árida Vertiente del Pacífico.",
+                    "3. Impacto físico-químico en el suelo (Comité 2): Avance de la intrusión marina y salinización del biotopo.",
+                    "4. Consecuencia en la biocenosis (Comité 1): Muerte de cultivos y vegetación local, colapsando las redes tróficas."
+                ]
+            },
+            {
+                id: 6,
+                type: 'mc',
+                points: 1,
+                q: "¿Cuál de las siguientes medidas de conservación concreta responde adecuadamente a la problemática hídrica de Tacna y se sustenta en la función científica del agua en los ecosistemas?",
+                options: [
+                    "Implementar riego tecnificado por goteo y plantas de tratamiento (PTAR), ya que el agua actúa como solvente universal que transporta nutrientes y sostiene a los productores.",
+                    "Aumentar la perforación de pozos subterráneos cerca del litoral para diluir la intrusión marina en los suelos agrícolas.",
+                    "Sustituir el riego tecnificado por riego por inundación en las cabeceras de cuenca para acelerar la evaporación.",
+                    "Verter aguas residuales sin tratar directamente en los valles costeros para incrementar el caudal superficial."
+                ],
+                answer: 0
+            },
+            {
+                id: 7,
+                type: 'match',
+                points: 2,
+                q: "Relaciona cada alteración atmosférica o emisión contaminante con su efecto físico-químico, impacto en los productores o medida ética de mitigación:",
+                pairs: [
+                    { left: "Incremento acelerado de CO2 por quema de combustibles fósiles", right: "Intensifica el efecto invernadero, causando estrés térmico y sequías en los productores." },
+                    { left: "Emisión de óxidos de azufre (SOx) y nitrógeno (NOx)", right: "Origina lluvia ácida que acidifica el suelo, daña las hojas e impide absorber nutrientes." },
+                    { left: "Decisión ciudadana y tecnológica ética de mitigación", right: "Transición a energías limpias, instalación de filtros catalíticos y reforestación." }
+                ]
+            },
+            {
+                id: 8,
+                type: 'mc',
+                points: 1,
+                q: "Un equipo de estudiantes de 4° de secundaria de la I.E. Santísima Niña María investiga cómo influye el porcentaje de cobertura vegetal en la temperatura superficial del suelo y la retención de humedad al mediodía en Tacna. ¿Cuál es la identificación correcta de variables e hipótesis?",
+                options: [
+                    "VI: Porcentaje de cobertura vegetal | VD: Temperatura superficial y humedad del suelo | Hipótesis: Si aumenta la cobertura vegetal, entonces disminuirá la temperatura y aumentará la humedad del suelo.",
+                    "VI: Temperatura superficial del suelo | VD: Porcentaje de cobertura vegetal | Hipótesis: Si disminuye la humedad del suelo, entonces crecerán más árboles al mediodía.",
+                    "VI: Hora del mediodía en Tacna | VD: Tipo de instrumento utilizado | Hipótesis: Si se mide la temperatura al mediodía, entonces la cobertura vegetal desaparecerá.",
+                    "VI: Retención de humedad | VD: Cantidad de radiación solar | Hipótesis: Si el suelo está desnudo, entonces la radiación solar será menor."
+                ],
+                answer: 0
+            },
+            {
+                id: 9,
+                type: 'fill',
+                points: 1,
+                q: "En la estrategia de indagación de campo para medir la temperatura superficial del suelo y la humedad (manteniendo constante la hora de medición), el instrumento necesario para registrar la temperatura se denomina ________",
+                accepted: ["termómetro", "termometro", "Termómetro", "Termometro", "el termómetro", "el termometro"]
+            },
+            {
+                id: 10,
+                type: 'match',
+                points: 1,
+                q: "Convierte las siguientes mediciones de campo registradas en el ecosistema a unidades base o derivadas oficiales del Sistema Internacional (SI):",
+                pairs: [
+                    { left: "Área: 25 000 cm² y Masa: 3 450 g", right: "2,5 m² y 3,45 kg" },
+                    { left: "Volumen: 4 500 mL y Temperatura: 22 °C", right: "0,0045 m³ y 295,15 K" },
+                    { left: "Tiempo: 3,5 h y Longitud: 0,45 km", right: "12 600 s y 450 m" }
+                ]
+            },
+            {
+                id: 11,
+                type: 'mc',
+                points: 1,
+                q: "Al procesar los datos, observaron que el suelo desnudo alcanzó 38 °C y 4% de humedad, mientras el suelo con cobertura vegetal registró 24 °C y 19% de humedad. ¿Qué conclusión científica se obtiene?",
+                options: [
+                    "Se valida la hipótesis: la cobertura vegetal reduce en 14 °C la temperatura superficial y retiene casi 5 veces más humedad al proteger el suelo de la radiación directa.",
+                    "Se refuta la hipótesis: el suelo desnudo conserva mayor humedad y menor temperatura que el suelo con vegetación.",
+                    "Los datos demuestran que la cobertura vegetal no tiene ningún efecto sobre el microclima ni la humedad del suelo.",
+                    "La única fuente de error posible es que el termómetro haya aumentado la temperatura del suelo desnudo."
+                ],
+                answer: 0
+            },
+            {
+                id: 12,
+                type: 'fill',
+                points: 1,
+                q: "En el prototipo de dos etapas para zonas rurales de Tacna, la arena fina retiene partículas suspendidas y el carbón activado adsorbe contaminantes químicos; luego, en la Etapa 2 (SODIS), la radiación UV-A y el calor solar inactivan o destruyen el ________ de los microorganismos patógenos.",
+                accepted: ["ADN", "adn", "Adn", "material genético", "material genetico"]
+            },
+            {
+                id: 13,
+                type: 'match',
+                points: 1,
+                q: "Diagnostica cada falla técnica ocurrida durante los ensayos de validación del prototipo con su consecuencia funcional y corrección:",
+                pairs: [
+                    { left: "Algodón y arena fina arriba, y grava gruesa en el fondo del filtro", right: "Se obstruye rápidamente; se corrige ordenando de mayor a menor granulometría hacia abajo." },
+                    { left: "Uso de botellas de plástico verde oscuro y rayadas en etapa SODIS", right: "Bloquean la radiación UV-A; se corrige usando botellas PET transparentes y sin rayaduras." },
+                    { left: "Omisión del lavado previo de la arena y grava antes del ensamblaje", right: "El agua sale más turbia por el polvo y limo; se corrige lavando los materiales previamente." }
+                ]
+            },
+            {
+                id: 14,
+                type: 'mc',
+                points: 1,
+                q: "¿Cuál es una ventaja ambiental/social y una limitación técnica de este prototipo casero (filtro por capas + SODIS) frente a una planta industrial de tratamiento de agua en zonas rurales de Tacna?",
+                options: [
+                    "Ventaja: Bajo costo y no requiere energía eléctrica ni químicos | Limitación: Bajo caudal diario e ineficacia para remover metales pesados disueltos como arsénico o boro.",
+                    "Ventaja: Produce millones de litros por hora y elimina metales pesados | Limitación: Requiere alto voltaje eléctrico y reactivos industriales costosos.",
+                    "Ventaja: Funciona exclusivamente durante la noche sin luz solar | Limitación: Elimina completamente el arsénico y el boro del agua subterránea.",
+                    "Ventaja: No requiere mantenimiento ni limpieza de capas filtrantes | Limitación: Produce agua con alta carga de microorganismos patógenos tras la desinfección UV."
+                ],
+                answer: 0
+            }
+        ];
+
+        let questions = []; // Se poblará y desordenará al iniciar
+        let currentQuestionIndex = 0;
+        let studentData = {};
+        let userAnswers = {};
+        let matchSelections = {};
+        let maxScore = 0;
+
+        function cargarEstudiantes() {
+            const grado = document.getElementById('sel-grado').value;
+            const seccion = document.getElementById('sel-seccion').value;
+            
+            if (!grado) return showNotification("Por favor, selecciona tu grado.");
+            if (!seccion || !["A", "B", "C"].includes(seccion)) return showNotification("Por favor, selecciona una sección (A, B o C).");
+            
+            document.getElementById('loading-msg').classList.remove('hidden');
+            fetch(`${GOOGLE_SHEETS_URL}?action=getEstudiantes&grado=${grado}&seccion=${seccion}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('loading-msg').classList.add('hidden');
+                    if (data.status === "success" && data.estudiantes.length > 0) {
+                        const sel = document.getElementById('sel-nombre');
+                        sel.innerHTML = '<option value="">Selecciona tu nombre</option>';
+                        data.estudiantes.forEach(e => sel.innerHTML += `<option value="${e}">${e}</option>`);
+                        document.getElementById('container-nombre').classList.remove('hidden');
+                    } else {
+                        showNotification("No se encontraron alumnas registradas en ese grado y sección.");
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('loading-msg').classList.add('hidden');
+                    showNotification("Error de conexión con la base de datos.");
+                });
+        }
+
+        function iniciarEvaluacion() {
+            const n = document.getElementById('sel-nombre').value;
+            if (!n) return showNotification("Por favor, selecciona tu nombre antes de continuar.");
+            
+            // 1. CLONAR Y MEZCLAR PREGUNTAS CON FISHER-YATES (ORDEN ÚNICO POR ALUMNA)
+            questions = shuffleArray(JSON.parse(JSON.stringify(originalQuestions)));
+            
+            // 2. MEZCLAR ALTERNATIVAS, PARES Y SECUENCIAS INTERNAMENTE
+            questions.forEach(q => {
+                if (q.type === 'mc' || q.type === 'image_mc') {
+                    const correctText = q.options[q.answer];
+                    q.options = shuffleArray(q.options);
+                    q.answer = q.options.indexOf(correctText);
+                } else if (q.type === 'order') {
+                    // Garantizar que el orden inicial aleatorio no coincida con el correcto
+                    let shuffled = shuffleArray(q.correctOrder);
+                    if (shuffled.length > 1 && shuffled.every((v, i) => v === q.correctOrder[i])) {
+                        [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+                    }
+                    userAnswers[q.id] = shuffled;
+                } else if (q.type === 'match') {
+                    matchSelections[q.id] = {
+                        lefts: shuffleArray(q.pairs.map(p => p.left)),
+                        rights: shuffleArray(q.pairs.map(p => p.right)),
+                        pairs: {},
+                        selL: null
+                    };
+                }
+            });
+
+            maxScore = questions.reduce((acc, q) => acc + q.points, 0);
+            document.getElementById('total-q-num').textContent = questions.length;
+
+            studentData = { 
+                grado: document.getElementById('sel-grado').value, 
+                seccion: document.getElementById('sel-seccion').value, 
+                nombre: n 
+            };
+            
+            document.getElementById('user-display-name').textContent = `${n} (${studentData.grado}.º "${studentData.seccion}")`;
+            document.getElementById('screen-register').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            
+            if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') Tone.start();
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestionIndex];
+            document.getElementById('current-q-num').textContent = currentQuestionIndex + 1;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1)/questions.length)*100}%`;
+
+            document.getElementById('btn-prev').disabled = (currentQuestionIndex === 0);
+            if (currentQuestionIndex === questions.length - 1) {
+                document.getElementById('btn-next').classList.add('hidden');
+                document.getElementById('btn-finish').classList.remove('hidden');
+            } else {
+                document.getElementById('btn-next').classList.remove('hidden');
+                document.getElementById('btn-finish').classList.add('hidden');
+            }
+
+            let html = `
+                <div class="mb-4 flex justify-between items-center">
+                    <span class="bg-emerald-100 text-emerald-900 text-xs font-bold px-3 py-1 rounded-full">Valor: ${q.points} ${q.points === 1 ? 'Pt' : 'Pts'}</span>
+                    <span class="text-xs text-gray-400 font-semibold">Orden aleatorio activo</span>
+                </div>
+                <div class="flex items-start justify-between gap-4 mb-6">
+                    <h3 class="text-lg md:text-xl font-black text-blue-950 flex-1">${q.q}</h3>
+                    <button onclick="playAudio('${q.q.replace(/'/g, "\\'")}')" class="flex-shrink-0 bg-sky-100 hover:bg-sky-200 text-sky-900 p-3 rounded-full transition shadow-sm" title="Escuchar pregunta">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                    </button>
+                </div>
+            `;
+
+            // RENDER: OPCIÓN MÚLTIPLE (NORMAL O CON IMAGEN)
+            if (q.type === 'mc' || q.type === 'image_mc') {
+                if (q.type === 'image_mc' && q.imageUrl) {
+                    html += `<img src="${q.imageUrl}" class="w-full max-h-64 object-contain rounded-xl mb-4 border-2 border-sky-200">`;
+                }
+                html += `<div class="space-y-3">`;
+                q.options.forEach((opt, idx) => {
+                    const isSel = (userAnswers[q.id] === idx);
+                    html += `<button onclick="selectMC(${q.id}, ${idx})" class="w-full text-left p-4 rounded-xl border-2 font-semibold transition flex items-center justify-between gap-3 ${isSel ? 'border-emerald-600 bg-emerald-50 text-emerald-950' : 'border-sky-200 bg-sky-50/70 hover:bg-sky-100'}">
+                        <span class="flex-1">${String.fromCharCode(65 + idx)}. ${opt}</span>
+                        <div class="w-5 h-5 flex-shrink-0 rounded-full border-2 ${isSel ? 'border-emerald-600 bg-emerald-600' : 'border-sky-400'}"></div>
+                    </button>`;
+                });
+                html += `</div>`;
+            }
+            // RENDER: ORDENAR SECUENCIAS
+            else if (q.type === 'order') {
+                const currentArr = userAnswers[q.id];
+                html += `<p class="text-xs font-bold text-sky-800 uppercase mb-4">Usa los botones ⬆️ y ⬇️ para ordenar correctamente:</p>
+                        <div class="space-y-2">`;
+                currentArr.forEach((item, idx) => {
+                    html += `
+                    <div class="order-item bg-sky-50 border-2 border-sky-300 rounded-xl p-3 flex justify-between items-center font-semibold">
+                        <span class="flex-1 mr-4">${idx + 1}. ${item}</span>
+                        <div class="flex flex-col gap-1">
+                            <button onclick="moveOrder(${q.id}, ${idx}, -1)" class="bg-sky-200 hover:bg-sky-300 px-3 py-1 rounded text-lg" ${idx === 0 ? 'disabled opacity-30' : ''}>⬆️</button>
+                            <button onclick="moveOrder(${q.id}, ${idx}, 1)" class="bg-sky-200 hover:bg-sky-300 px-3 py-1 rounded text-lg" ${idx === currentArr.length - 1 ? 'disabled opacity-30' : ''}>⬇️</button>
+                        </div>
+                    </div>`;
+                });
+                html += `</div>`;
+            }
+            // RENDER: COMPLETAR ESPACIOS
+            else if (q.type === 'fill') {
+                html += `<input type="text" value="${userAnswers[q.id] || ''}" oninput="userAnswers[${q.id}] = this.value" class="w-full p-4 border-2 border-sky-300 rounded-xl text-lg font-bold bg-sky-50/60 focus:border-emerald-500 focus:outline-none" placeholder="Escribe aquí tu respuesta..."/>`;
+            }
+            // RENDER: RELACIONAR TÉRMINOS
+            else if (q.type === 'match') {
+                const st = matchSelections[q.id];
+                html += `<div class="flex justify-between items-center mb-3 gap-2">
+                            <p class="text-xs font-bold text-sky-800 uppercase">Haz clic en un elemento de la izquierda y luego en su pareja de la derecha:</p>
+                            <button onclick="resetMatch(${q.id})" class="flex-shrink-0 text-xs bg-sky-200 hover:bg-sky-300 text-blue-950 font-bold px-3 py-1 rounded-lg">Reiniciar pares</button>
+                         </div>
+                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-2">${st.lefts.map(i => `<div onclick="selMatchL(${q.id}, '${i.replace(/'/g, "\\'")}')" class="p-3 border-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${st.pairs[i]?'opacity-50 bg-gray-100 border-emerald-500':(st.selL===i?'border-emerald-600 bg-emerald-100':'border-sky-300 bg-sky-50 hover:bg-sky-100')}">${i} ${st.pairs[i]?'✓':''}</div>`).join('')}</div>
+                            <div class="space-y-2">${st.rights.map(i => `<div onclick="selMatchR(${q.id}, '${i.replace(/'/g, "\\'")}')" class="p-3 border-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${Object.values(st.pairs).includes(i)?'opacity-50 bg-gray-100 border-emerald-500':'border-sky-300 bg-sky-50 hover:bg-sky-100'}">${i}</div>`).join('')}</div>
+                         </div>`;
+            }
+
+            document.getElementById('question-card').innerHTML = html;
+            playAudio(q.q);
+        }
+
+        // ACCIONES DE INTERACCIÓN
+        function selectMC(qId, idx) { userAnswers[qId] = idx; renderQuestion(); }
+        
+        function moveOrder(qId, idx, dir) {
+            let arr = userAnswers[qId];
+            if (dir === -1 && idx > 0) { [arr[idx-1], arr[idx]] = [arr[idx], arr[idx-1]]; }
+            if (dir === 1 && idx < arr.length-1) { [arr[idx+1], arr[idx]] = [arr[idx], arr[idx+1]]; }
+            renderQuestion();
+        }
+
+        function selMatchL(qId, i) { if(!matchSelections[qId].pairs[i]) { matchSelections[qId].selL = i; renderQuestion(); } }
+        function selMatchR(qId, i) {
+            const st = matchSelections[qId];
+            if(st.selL && !Object.values(st.pairs).includes(i)) { 
+                st.pairs[st.selL] = i; 
+                st.selL = null; 
+                userAnswers[qId] = {...st.pairs}; 
+                renderQuestion(); 
+            }
+        }
+        function resetMatch(qId) {
+            matchSelections[qId].pairs = {};
+            matchSelections[qId].selL = null;
+            delete userAnswers[qId];
+            renderQuestion();
+        }
+        
+        function navegarPregunta(dir) { 
+            stopAudio();
+            currentQuestionIndex += dir; 
+            renderQuestion(); 
+        }
+
+        // FINALIZAR Y CALCULAR NOTAS SEGÚN ESCALA SOLICITADA
+        function confirmarFinalizacion() {
+            stopAudio();
+            
+            let pts = 0, corr = 0, inco = 0, blan = 0;
+            questions.forEach(q => {
+                let ans = userAnswers[q.id];
+                if (ans === undefined || ans === '' || (q.type === 'match' && Object.keys(ans).length === 0)) { 
+                    blan++; 
+                }
+                else if (q.type === 'mc' || q.type === 'image_mc') { 
+                    ans === q.answer ? (corr++, pts += q.points) : inco++; 
+                }
+                else if (q.type === 'fill') { 
+                    q.accepted.some(a => a.toLowerCase() === ans.trim().toLowerCase()) ? (corr++, pts += q.points) : inco++; 
+                }
+                else if (q.type === 'order') { 
+                    let isOK = q.correctOrder.every((v, i) => v === ans[i]); 
+                    isOK ? (corr++, pts += q.points) : inco++; 
+                }
+                else if (q.type === 'match') {
+                    let c = 0; 
+                    q.pairs.forEach(p => { if (ans && ans[p.left] === p.right) c++; });
+                    if (c === q.pairs.length) {
+                        corr++;
+                        pts += q.points;
+                    } else if (c > 0) {
+                        inco++;
+                        pts += (c / q.pairs.length) * q.points;
+                    } else {
+                        inco++;
+                    }
+                }
+            });
+
+            // 1. Convertir los puntos base a escala vigesimal (00 a 20)
+            const notaVigesimal = Math.round((pts / maxScore) * 20);
+            const notaFormateada = notaVigesimal < 10 ? `0${notaVigesimal}` : `${notaVigesimal}`;
+            
+            // 2. Asignar calificación literal y descripción exacta según parámetros:
+            // AD (Logro destacado): 18 – 20
+            // A (Logro esperado / Satisfactorio): 15 – 17
+            // B (En proceso): 11 – 14
+            // C (En inicio / Reprobado): 00 – 10
+            let letR = 'C';
+            let descR = 'En inicio / Reprobado';
+            let colorClass = "text-7xl font-black text-red-600 my-1";
+            let badgeClass = "text-sm font-extrabold px-4 py-1 rounded-full bg-red-100 text-red-800 mt-1";
+
+            if (notaVigesimal >= 18) {
+                letR = 'AD';
+                descR = 'Logro destacado';
+                colorClass = "text-7xl font-black text-emerald-600 my-1";
+                badgeClass = "text-sm font-extrabold px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 mt-1";
+            } else if (notaVigesimal >= 15) {
+                letR = 'A';
+                descR = 'Logro esperado / Satisfactorio';
+                colorClass = "text-7xl font-black text-blue-600 my-1";
+                badgeClass = "text-sm font-extrabold px-4 py-1 rounded-full bg-blue-100 text-blue-800 mt-1";
+            } else if (notaVigesimal >= 11) {
+                letR = 'B';
+                descR = 'En proceso';
+                colorClass = "text-7xl font-black text-amber-500 my-1";
+                badgeClass = "text-sm font-extrabold px-4 py-1 rounded-full bg-amber-100 text-amber-900 mt-1";
+            }
+
+            // Mostrar resultados en el reporte final
+            document.getElementById('result-student-info').textContent = `Alumna: ${studentData.nombre} — ${studentData.grado}.º año, Sección "${studentData.seccion}"`;
+            
+            const letterEl = document.getElementById('result-letter');
+            letterEl.textContent = letR;
+            letterEl.className = colorClass;
+
+            const descEl = document.getElementById('result-level-desc');
+            descEl.textContent = descR;
+            descEl.className = badgeClass;
+            
+            document.getElementById('result-points').textContent = `Nota: ${notaFormateada} / 20`;
+            
+            document.getElementById('stat-correct').textContent = corr;
+            document.getElementById('stat-incorrect').textContent = inco;
+            document.getElementById('stat-blank').textContent = blan;
+            
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-results').classList.remove('hidden');
+
+            // Enviar datos a Google Sheets
+            fetch(GOOGLE_SHEETS_URL, { 
+                method: 'POST', 
+                mode: 'no-cors', 
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ 
+                    ...studentData, 
+                    correctas: corr, 
+                    incorrectas: inco, 
+                    enBlanco: blan, 
+                    puntaje: notaVigesimal, 
+                    letra: letR, 
+                    descripcion: descR,
+                    ip: userIP 
+                })
+            }).then(() => { 
+                document.getElementById('sync-status').innerHTML = "✅ ¡Listo! Tu calificación ha sido registrada correctamente."; 
+            }).catch(() => {
+                document.getElementById('sync-status').innerHTML = "⚠️ Evaluación finalizada (verifica tu conexión con el servidor).";
+            });
+        }
+    </script>
+</body>
+</html>
